@@ -38,7 +38,9 @@ Open one review request from the current branch. Stop at filing: never merge or 
    title and body: problem, outcome, and verified evidence for these changes. Link shareable
    checks or artifacts, include relevant before/after evidence and merge risk, and state what
    wasn't verified. Use the platform format. Check commits, diff, title, body, quotes, and
-   attachments for secrets or private details. Keep AI, model, and agent attribution out.
+   attachments for secrets or private details. Omit automatic AI signatures and model or
+   tool credits from titles and descriptions. If the user explicitly requests attribution
+   or the repository requires it, include only the requested or required details.
 5. **Publish the reviewed branch.** Skip the push if the source branch already points to the
    reviewed commit. Otherwise push that commit to the verified source repository and branch
    only if it creates the branch or fast-forwards it. Stop if the local branch is behind or
