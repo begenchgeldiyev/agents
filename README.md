@@ -2,16 +2,25 @@
 
 Install a [standalone skill](#install-skills) or use a [team of native OpenCode agents](#set-up-the-opencode-team). Neither requires a plugin. Skills describe how to do a task; agents define who does it and which tools they can use.
 
-**Available now:** [file-pr](skills/file-pr/SKILL.md) opens a GitHub pull request or GitLab merge request from your current branch. It checks for duplicates, returns the verified URL, and never merges. Try asking: “Open a PR for this branch against `main`.”
+- [file-pr](skills/file-pr/SKILL.md) opens a GitHub pull request or GitLab merge request from your current branch. It checks for duplicates, returns the verified URL, and never merges. Try asking: “Open a PR for this branch against `main`.”
+- [leaving-pr-comments](skills/leaving-pr-comments/SKILL.md) drafts or posts comments and review replies on GitHub and GitLab. Try asking: “Draft a reply to the inline comment on PR #42 using the latest test results.”
+
+Both skills omit AI signatures unless you request one or the repository requires it.
 
 ## Install skills
 
-Choose one of the following [Skills CLI](https://github.com/vercel-labs/skills) commands. Both copy the selected skills globally. Omit `-g` to install in the current project instead.
+Choose a [Skills CLI](https://github.com/vercel-labs/skills) command below. Omit `-g` to install in the current project instead of globally.
 
 **Only `file-pr`**
 
 ```sh
 npx skills add begenchgeldyev/agents --skill file-pr -a opencode -g --copy
+```
+
+**Only `leaving-pr-comments`**
+
+```sh
+npx skills add begenchgeldyev/agents --skill leaving-pr-comments -a opencode -g --copy
 ```
 
 **All skills in this repository**
@@ -20,7 +29,7 @@ npx skills add begenchgeldyev/agents --skill file-pr -a opencode -g --copy
 npx skills add begenchgeldyev/agents --skill '*' -a opencode -g --copy
 ```
 
-For a manual install, copy the entire `skills/file-pr/` directory, including `references/`, into `~/.config/opencode/skills/`.
+For a manual install, copy the entire `skills/<name>/` directory, including any `references/`, into `~/.config/opencode/skills/`.
 
 ## Set up the OpenCode team
 
