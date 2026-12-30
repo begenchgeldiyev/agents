@@ -1,0 +1,3 @@
+interface:
+  display_name: "QA"
+  short_description: "Test affected behavior and report a strict QA verdict"
