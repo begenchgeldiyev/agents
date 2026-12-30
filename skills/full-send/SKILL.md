@@ -1,19 +1,17 @@
 ---
 name: full-send
-description: Trigger this if the user says 'full send'.
+description: Use when the user explicitly requests full send or issue-solver invokes it for one issue. Coordinate spec review, implementation, QA and code review through PR merge.
 ---
 
 # Full Send
 
-If the user triggered this, it's because they are not watching this thread, and
-they want you to complete the work end-to-end autonomously. Your updates and
-your final message go unread until long after you stop. You own the work from
-its current state to a merged PR.
+Coordinate one change in the current thread. When `issue-solver` invokes
+`$full-send`, use its assigned worktree, scope, base and stopping point.
+Leave queue management and post-merge cleanup to `issue-solver`. Only an
+explicit full-send request or authorized handoff enables this workflow.
+The user's limits on publishing and merging always apply.
 
-If the user did not explicitly request "full send" in some clear way, do not
-assume full autonomy. If they did, everything below applies.
-
-The user grants you permission to:
+Within that scope, you may take these actions.
 
 - Merge the PR once the merge gate passes.
 - Force-push the PR's own branch with `--force-with-lease` after a rebase.
@@ -40,41 +38,73 @@ for the steps under "Asking the user", such as production changes or data
 deletion. It also does not bypass a harness or system approval prompt if
 one appears.
 
+## Agent roles
+
+The issue thread writes the spec, coordinates the work and owns Git and PR
+operations. Use subagents within this thread for implementation, independent
+QA and reviews. Only implementers edit product files. Reviewers and QA report
+findings in chat. No child publishes changes or delegates further.
+
+In T3, use `delegate_task` with `target.model` set to `gpt-6.3-astra` and
+`target.options.reasoningEffort` set to `high`. Use a fresh agent for each
+review and QA pass. Give each agent the original request, current spec,
+assigned scope, exact version to inspect and relevant prior findings.
+Freeze the candidate during QA and review. A missing agent, timeout or
+inconclusive response leaves the stage pending.
+
 ## Steps
 
-1. **Finish the change.** Complete the goal from the user's request with the
-   smallest change that works. Fix the case that happened, not every case
-   that could. If you are on the default branch, create a branch first.
-2. **Prove it.** Get proof for every change you made. See "Proof".
-3. **Get feedback.** Use `gpt-6.3-astra` with `high` reasoning effort for
-   every review round, including rechecks. Follow the `sol-loop` review
-   process with this reviewer, overriding its Sol selection rules. In T3,
-   set `target.model` to `gpt-6.3-astra` and `target.options.reasoningEffort`
-   to `high`. If unavailable, report the blocker before proceeding.
-4. **Run the QA loop.** Rebase onto the latest default branch, then run
-   `$qa` against the original request. If needed, load it from
-   `~/.agents/skills/qa/SKILL.md`. Keep the QA report in chat.
-   - **FAIL** — Resume implementation, fix the reported defects and run
-     relevant checks. Send the updated version and previous findings back
-     to `$qa` to replay the failures and test affected scenarios.
-   - **INCOMPLETE** — Resolve the missing prerequisites or evidence and
-     rerun `$qa` for a new verdict.
-   - **PASS** — Continue only when `$qa` passes the current version.
+1. **Write the spec.** Inspect the issue, relevant code and repository rules.
+   Record a short, versioned spec in the thread with scope, exclusions,
+   observable acceptance criteria, test cases and implementation tasks.
+   Identify dependencies and which tasks can proceed independently.
 
-   Repeat after every rejection. Ask the user only if blocked.
-5. **File the PR** with the `file-pr` skill after QA passes. Add one short
-   line to the description that says how you proved the change.
-6. **Babysit the PR** with the `babysit-pr` skill. Fix real findings and CI
-   failures. Get proof for each fix before you push it.
-7. **Merge** when the merge gate passes.
-8. **Report** the PR link, merge commit, QA verdict, proof and decisions
-   you made for the user.
+2. **Review the spec.** Have an independent reviewer compare the spec with
+   the request and codebase for gaps, feasibility and testability. On
+   CHANGES, revise it and resubmit with the findings and resolutions.
+   Start implementation only after APPROVE on the current spec. If the
+   requirements change later, return here with a revised spec.
 
-Stay active through the final report. If you end your turn while checks or bots are
-pending, the work stops, because nobody will prompt you again. Wait with the
-watcher from `babysit-pr`, so something wakes you when the PR changes. In T3
-Code that is `watch_pull_request`. If you stop before the merge, call
-`unwatch_pull_request` first.
+3. **Implement.** Use the assigned branch or create one off the requested
+   base if on the default branch. Give each ready task to an implementer.
+   Run independent tasks in parallel in the issue worktree only when their
+   files and other writes are disjoint. Serialize overlapping or dependent
+   changes. Wait for all workers, integrate their changes and tests, update
+   against the target base and verify the combined result (see Proof).
+
+4. **Run QA.** A separate test agent uses `$qa` on the integrated change
+   against the request and approved spec. If needed, load the skill from
+   `~/.agents/skills/qa/SKILL.md`. On FAIL, send defects to implementation
+   for fixes and checks. On INCOMPLETE, resolve the evidence gaps. In both
+   cases run a fresh QA pass with prior findings, reproductions and affected
+   scenarios. Only PASS on the current version opens code review.
+
+5. **Review code.** Run two independent reviewers in parallel on the same
+   complete diff, including untracked files. One checks acceptance criteria,
+   scope and test coverage. The other checks correctness, regressions and
+   repository standards. Use `sol-loop` for finding triage and round limits
+   only. The two Astra reviewers together count as one round. Fixes during
+   review consume the same budget. A later PR or CI fix starts a new review
+   cycle. If the budget runs out without agreement, report the blocker.
+   Collect both verdicts before editing. Resolve findings with fixes or
+   evidence and resubmit disputed findings for review. Require APPROVE
+   from both reviewers on the version that passed QA.
+
+6. **Publish and merge.** After QA and both approvals, stop and report
+   results for local-only work. Otherwise, use `file-pr` to open or
+   update the PR with a short verification summary. Use `babysit-pr` for
+   checks and feedback. Merge only when authorized and the merge gate passes.
+   Report the PR link, merge commit if merged, verdicts, proof and decisions.
+
+After any fix or rebase that changes the candidate, repeat verification
+in order — integrated checks, independent QA, then both code reviews.
+This also applies to CI and PR feedback before pushing updates. Reuse the
+existing PR. Keep the latest spec, tested revision and verdicts in the
+thread so a resumed run can identify stale results. If progress is blocked,
+follow “Asking the user”.
+
+In T3 Code, watch a pending PR with `watch_pull_request` and resume when
+notified. Call `unwatch_pull_request` before handing back an unmerged PR.
 
 ## Proof
 
@@ -98,13 +128,12 @@ Ask the user.
 Full confidence means all of these are true on the latest commit:
 
 - Your proof covers every change in the diff.
-- QA returned PASS for the final changes. After any later fix or rebase,
-  repeat the QA loop on affected paths before merging.
+- The approved spec, QA PASS and both code approvals cover the final diff.
 - Required checks are green.
 - Review bots have finished, and each finding is fixed or dismissed with a
   written reason.
 - No human review still requests changes.
-- The branch is up to date with the default branch, and GitHub reports it as
+- The branch is up to date with its target base, and GitHub reports it as
   mergeable.
 
 Merge with the method the repo uses. Check the allowed methods and recent merged
