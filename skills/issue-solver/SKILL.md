@@ -47,9 +47,8 @@ Include `$full-send` in each issue's launch message. Pass through the user's sco
 
 ## Clean up after merge
 
-The coordinator runs cleanup from a separate checkout of the same repository once the issue thread and its delegated work have finished. Keep the thread for review. At each step, skip resources already confirmed absent, including branches GitHub auto-deleted. A failed lookup does not prove absence.
+Once GitHub confirms the merge and all work in the issue thread has finished, the coordinator removes the issue’s worktree and deletes its branch locally and on `origin`. Keep the thread for review.
 
-1. Confirm on GitHub that this issue's PR is merged. Match its head repository and branch to `origin` and the recorded issue branch. Use the PR's final **head SHA** for all tip checks, even after squash or rebase. Never delete a base, default or shared branch. Defer cleanup while another issue or open PR depends on it.
-2. Check `git worktree list --porcelain` against the recorded path and branch. Require a clean, unlocked worktree with no untracked files and verify that each existing branch tip, locally and on `origin`, still matches the PR head. Check the remote directly with `git ls-remote --heads origin "refs/heads/$branch"`. On mismatch or uncertainty, preserve the resources and report why.
-3. Remove the issue worktree with `git worktree remove -- "$worktree"` without force. Delete the remote branch with `git push --force-with-lease="refs/heads/$branch:$head" origin ":refs/heads/$branch"` so concurrent pushes are protected. Recheck the local tip against `$head` immediately before `git branch -D -- "$branch"` to support squash and rebase merges. Stop cleanup on any failure or changed tip.
-4. Verify the worktree and both branch refs are gone. Report any leftovers separately from the merge result and revisit deferred cleanup when dependencies clear.
+Only remove a clean, unlocked worktree and branches created for this issue that still point to the PR’s final head SHA at deletion time. Defer cleanup if other work depends on them. If ownership or safety is uncertain, leave them intact.
+
+Verify what remains, treating already deleted resources as complete. Report any leftovers and retry deferred cleanup when dependencies clear.
