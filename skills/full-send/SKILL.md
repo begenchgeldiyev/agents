@@ -51,11 +51,17 @@ one appears.
    process with this reviewer, overriding its Sol selection rules. In T3,
    set `target.model` to `gpt-6.3-astra` and `target.options.reasoningEffort`
    to `high`. If unavailable, report the blocker before proceeding.
-4. **Run QA.** Rebase onto the latest default branch, then use `$qa` to test
-   the result against the original request. If needed, load it from
+4. **Run the QA loop.** Rebase onto the latest default branch, then run
+   `$qa` against the original request. If needed, load it from
    `~/.agents/skills/qa/SKILL.md`. Keep the QA report in chat.
-   On FAIL, fix the defects outside the QA pass. On INCOMPLETE, close the
-   evidence gaps. Retest with `$qa` until PASS or ask the user if blocked.
+   - **FAIL** — Resume implementation, fix the reported defects and run
+     relevant checks. Send the updated version and previous findings back
+     to `$qa` to replay the failures and test affected scenarios.
+   - **INCOMPLETE** — Resolve the missing prerequisites or evidence and
+     rerun `$qa` for a new verdict.
+   - **PASS** — Continue only when `$qa` passes the current version.
+
+   Repeat after every rejection. Ask the user only if blocked.
 5. **File the PR** with the `file-pr` skill after QA passes. Add one short
    line to the description that says how you proved the change.
 6. **Babysit the PR** with the `babysit-pr` skill. Fix real findings and CI
@@ -92,8 +98,8 @@ Ask the user.
 Full confidence means all of these are true on the latest commit:
 
 - Your proof covers every change in the diff.
-- QA returned PASS for the final changes. Rerun `$qa` on affected paths
-  after any subsequent fixes or rebases.
+- QA returned PASS for the final changes. After any later fix or rebase,
+  repeat the QA loop on affected paths before merging.
 - Required checks are green.
 - Review bots have finished, and each finding is fixed or dismissed with a
   written reason.
